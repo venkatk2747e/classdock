@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block title %}
+Page Not Found | ClassDock
+{% endblock %}
+
+{% block content %}
+
+<div class="min-h-[calc(100vh-80px)] bg-slate-50 flex items-center justify-center px-4 py-16">
+
+```
+<div class="max-w-md w-full text-center">
+
+    <!-- Icon -->
+    <div class="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-indigo-50 border border-indigo-100 mb-7">
+
+        <i data-lucide="compass" class="w-9 h-9 text-indigo-600"></i>
+
+    </div>
+
+    <!-- Error Code -->
+    <p class="text-sm font-semibold tracking-widest text-indigo-600 uppercase mb-3">
+        Error 404
+    </p>
+
+    <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900">
+        Page not found
+    </h1>
+
+    <p class="mt-4 text-slate-500 leading-6">
+        The page you're looking for doesn't exist or may have been moved.
+    </p>
+
+    <!-- Actions -->
+    <div class="flex flex-col sm:flex-row items-center justify-center gap-3 mt-8">
+
+        <a
+            href="{{ url_for('dashboard') }}"
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-indigo-600 text-white text-sm font-semibold shadow-sm hover:bg-indigo-700 hover:shadow-md transition-all duration-200">
+
+            <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+
+            Go to Dashboard
+
+        </a>
+
+        <button
+            type="button"
+            onclick="history.back()"
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border border-slate-200 bg-white text-slate-700 text-sm font-semibold hover:bg-slate-50 transition-all duration-200">
+
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+
+            Go Back
+
+        </button>
+
+    </div>
+
+</div>
+```
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+
+<script>
+    lucide.createIcons();
+</script>
+
+{% endblock %}

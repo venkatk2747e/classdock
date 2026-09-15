@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+
+{% block title %}
+ClassDock AI
+{% endblock %}
+
+{% block content %}
+
+<div class="max-w-5xl mx-auto px-4 sm:px-6 py-10">
+
+```
+<!-- Page Header -->
+<div class="mb-8">
+
+    <div class="flex items-center gap-3 mb-3">
+
+        <div class="w-11 h-11 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center">
+            <i data-lucide="sparkles" class="w-5 h-5 text-indigo-600"></i>
+        </div>
+
+        <div>
+
+            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+                ClassDock AI
+            </h1>
+
+            <p class="text-sm text-slate-500 mt-0.5">
+                Ask questions about your uploaded study material.
+            </p>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- Question Card -->
+<div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-5 sm:p-6">
+
+    <div class="flex items-center gap-2 mb-4">
+
+        <i data-lucide="message-circle-question" class="w-5 h-5 text-indigo-600"></i>
+
+        <label
+            for="question"
+            class="text-sm font-semibold text-slate-800">
+            Ask a question
+        </label>
+
+    </div>
+
+    <form
+        method="POST"
+        action="{{ url_for('search') }}"
+    >
+
+        <textarea
+            id="question"
+            name="question"
+            rows="4"
+            required
+            placeholder="Example: Explain the Missionaries and Cannibals problem."
+            class="w-full resize-y rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-sm text-slate-800 placeholder-slate-400 outline-none transition focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
+        >{{ question }}</textarea>
+
+        <div class="flex justify-end mt-4">
+
+            <button
+                type="submit"
+                class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold shadow-sm hover:bg-indigo-700 hover:shadow-md focus:outline-none focus:ring-4 focus:ring-indigo-500/20 transition-all duration-200"
+            >
+
+                <i data-lucide="send" class="w-4 h-4"></i>
+
+                <span>
+                    Ask ClassDock AI
+                </span>
+
+            </button>
+
+        </div>
+
+    </form>
+
+</div>
+
+
+{% if answer %}
+
+<!-- AI Answer -->
+<div class="mt-7 bg-white border border-indigo-100 rounded-2xl shadow-sm overflow-hidden">
+
+    <div class="px-5 sm:px-6 py-5 bg-indigo-50/50 border-b border-indigo-100">
+
+        <div class="flex items-center gap-3">
+
+            <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center shadow-sm">
+
+                <i data-lucide="bot" class="w-5 h-5 text-white"></i>
+
+            </div>
+
+            <div>
+
+                <h2 class="text-base font-semibold text-slate-900">
+                    ClassDock AI
+                </h2>
+
+                <p class="text-xs text-slate-500 mt-0.5">
+                    Answer based on your uploaded document
+                </p>
+
+            </div>
+
+            <div class="ml-auto hidden sm:flex items-center gap-1.5 text-xs text-emerald-600 font-medium">
+
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+
+                Ready
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="px-5 sm:px-6 py-6">
+
+        <div class="text-sm sm:text-base text-slate-700 leading-7 whitespace-pre-line">
+            {{ answer }}
+        </div>
+
+    </div>
+
+</div>
+
+{% endif %}
+
+
+{% if results %}
+
+<!-- Retrieved Context -->
+<div class="mt-10">
+
+    <div class="flex items-end justify-between gap-4 mb-5">
+
+        <div>
+
+            <div class="flex items-center gap-2">
+
+                <i data-lucide="layers-3" class="w-5 h-5 text-slate-500"></i>
+
+                <h2 class="text-xl font-bold text-slate-900">
+                    Retrieved Information
+                </h2>
+
+            </div>
+
+            <p class="text-sm text-slate-500 mt-1">
+                Sections of your document used by ClassDock AI to answer the question.
+            </p>
+
+        </div>
+
+    </div>
+
+
+    <div class="space-y-4">
+
+        {% for result in results %}
+
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden hover:border-slate-300 transition-colors">
+
+            <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-slate-100">
+
+                <div class="flex items-center gap-2">
+
+                    <div class="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center">
+
+                        <i data-lucide="file-text" class="w-4 h-4 text-slate-500"></i>
+
+                    </div>
+
+                    <h3 class="text-sm font-semibold text-slate-800">
+                        Source {{ loop.index }}
+                    </h3>
+
+                </div>
+
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-xs font-medium text-slate-500">
+
+                    <i data-lucide="scan-search" class="w-3.5 h-3.5"></i>
+
+                    Distance:
+                    {{ "%.4f"|format(result.distance) }}
+
+                </span>
+
+            </div>
+
+            <div class="px-5 py-5">
+
+                <p class="text-sm text-slate-600 leading-7 whitespace-pre-line">
+                    {{ result.text }}
+                </p>
+
+            </div>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+</div>
+
+{% endif %}
+```
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+
+<script>
+    lucide.createIcons();
+</script>
+
+{% endblock %}

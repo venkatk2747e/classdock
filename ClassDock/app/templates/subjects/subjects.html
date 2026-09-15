@@ -1,0 +1,369 @@
+{% extends "base.html" %}
+
+{% block title %}
+{{ semester.name }} | ClassDock
+{% endblock %}
+
+{% block content %}
+
+<!-- ============================================================
+     TOP NAVIGATION
+============================================================ -->
+
+<nav class="bg-white border-b border-slate-200">
+
+    <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+
+        <!-- BRAND -->
+
+        <div>
+
+            <h1 class="text-2xl font-bold text-indigo-600">
+                ClassDock
+            </h1>
+
+            <p class="text-sm text-slate-500">
+                Your Personal Academic Workspace
+            </p>
+
+        </div>
+
+
+        <!-- USER -->
+
+        <div class="flex items-center gap-5">
+
+            <span class="text-slate-600 font-medium">
+                {{ current_user.username }}
+            </span>
+
+            <a
+                href="{{ url_for('logout') }}"
+                class="px-4 py-2 rounded-lg bg-slate-800
+                       text-white hover:bg-slate-700 transition">
+
+                Logout
+
+            </a>
+
+        </div>
+
+    </div>
+
+</nav>
+
+
+<!-- ============================================================
+     MAIN CONTENT
+============================================================ -->
+
+<main class="max-w-7xl mx-auto px-6 py-10">
+
+
+    <!-- ========================================================
+         BREADCRUMB
+    ========================================================= -->
+
+    <div class="mb-8">
+
+        <a
+            href="{{ url_for('dashboard') }}"
+            class="text-sm font-medium text-indigo-600
+                   hover:text-indigo-700">
+
+            ← Back to Dashboard
+
+        </a>
+
+    </div>
+
+
+    <!-- ========================================================
+         SEMESTER HEADER
+    ========================================================= -->
+
+    <div class="flex flex-col md:flex-row
+                md:items-center md:justify-between
+                gap-5 mb-10">
+
+        <div>
+
+            <p class="text-sm font-semibold text-indigo-600 mb-2">
+                SEMESTER
+            </p>
+
+            <h2 class="text-3xl font-bold text-slate-800">
+
+                {{ semester.name }}
+
+            </h2>
+
+            <p class="text-slate-500 mt-2">
+
+                Manage the subjects and study materials
+                for this semester.
+
+            </p>
+
+        </div>
+
+
+        <!-- ADD SUBJECT -->
+
+        <a
+            href="{{ url_for('add_subject', semester_id=semester.id) }}"
+            class="inline-flex items-center justify-center
+                   px-5 py-3 rounded-xl
+                   bg-indigo-600 text-white
+                   font-semibold
+                   hover:bg-indigo-700 transition">
+
+            + Add Subject
+
+        </a>
+
+    </div>
+
+
+    <!-- ========================================================
+         SUBJECTS
+    ========================================================= -->
+
+    <section>
+
+        <div class="flex items-center justify-between mb-5">
+
+            <div>
+
+                <h3 class="text-2xl font-bold text-slate-800">
+                    Subjects
+                </h3>
+
+                <p class="text-sm text-slate-500 mt-1">
+                    Select a subject to view its documents and modules.
+                </p>
+
+            </div>
+
+            <span class="text-sm text-slate-400">
+
+                {{ semester.subjects|length }}
+
+                subject{% if semester.subjects|length != 1 %}s{% endif %}
+
+            </span>
+
+        </div>
+
+
+        {% if semester.subjects %}
+
+
+        <!-- ====================================================
+             SUBJECT CARDS
+        ===================================================== -->
+
+        <div class="grid grid-cols-1 md:grid-cols-2
+                    lg:grid-cols-3 gap-6">
+
+            {% for subject in semester.subjects %}
+
+            <a
+                href="{{ url_for('subject', subject_id=subject.id) }}"
+                class="group bg-white rounded-2xl
+                       border border-slate-200
+                       shadow-sm p-6
+                       hover:shadow-lg
+                       hover:-translate-y-1
+                       transition duration-200">
+
+
+                <!-- ICON -->
+
+                <div
+                    class="w-14 h-14 rounded-xl
+                           bg-emerald-100
+                           flex items-center justify-center
+                           text-3xl mb-5
+                           group-hover:bg-emerald-500
+                           transition">
+
+                    📖
+
+                </div>
+
+
+                <!-- SUBJECT NAME -->
+
+                <h4
+                    class="text-xl font-bold text-slate-800
+                           group-hover:text-indigo-600 transition">
+
+                    {{ subject.name }}
+
+                </h4>
+
+
+                <!-- DOCUMENT COUNT -->
+
+                <p class="text-sm text-slate-500 mt-2">
+
+                    {% if subject.documents|length == 0 %}
+
+                        No documents yet
+
+                    {% elif subject.documents|length == 1 %}
+
+                        1 document
+
+                    {% else %}
+
+                        {{ subject.documents|length }} documents
+
+                    {% endif %}
+
+                </p>
+
+
+                <!-- OPEN -->
+
+                <div
+                    class="mt-5 text-indigo-600
+                           font-semibold text-sm">
+
+                    Open Subject
+
+                    <span
+                        class="ml-1 group-hover:ml-2 transition">
+
+                        →
+
+                    </span>
+
+                </div>
+
+            </a>
+
+            {% endfor %}
+
+        </div>
+
+
+        {% else %}
+
+
+        <!-- ====================================================
+             NO SUBJECTS
+        ===================================================== -->
+
+        <div
+            class="bg-white rounded-2xl
+                   border border-slate-200
+                   p-10 text-center">
+
+
+            <div class="text-5xl mb-5">
+                📖
+            </div>
+
+
+            <h4 class="text-xl font-bold text-slate-800 mb-2">
+
+                No subjects yet
+
+            </h4>
+
+
+            <p class="text-slate-500 mb-6">
+
+                Add your first subject to start organizing
+                your study materials.
+
+            </p>
+
+
+            <a
+                href="{{ url_for('add_subject', semester_id=semester.id) }}"
+                class="inline-block px-6 py-3
+                       rounded-xl
+                       bg-indigo-600 text-white
+                       font-semibold
+                       hover:bg-indigo-700 transition">
+
+                + Add First Subject
+
+            </a>
+
+        </div>
+
+        {% endif %}
+
+    </section>
+
+
+    <!-- ========================================================
+         ORGANIZATION GUIDE
+    ========================================================= -->
+
+    <section
+        class="mt-10 bg-slate-50
+               border border-slate-200
+               rounded-2xl p-6">
+
+        <div class="flex items-start gap-4">
+
+            <div class="text-3xl">
+                💡
+            </div>
+
+            <div>
+
+                <h3 class="font-bold text-slate-800">
+
+                    Organize your semester
+
+                </h3>
+
+                <p class="text-sm text-slate-500 mt-1">
+
+                    Each subject can contain any number of
+                    documents or modules. Each document will
+                    have its own ClassDock AI chat.
+
+                </p>
+
+
+                <div
+                    class="mt-4 text-sm font-medium text-slate-600">
+
+                    Semester
+
+                    <span class="mx-2 text-slate-400">
+                        →
+                    </span>
+
+                    Subject
+
+                    <span class="mx-2 text-slate-400">
+                        →
+                    </span>
+
+                    Module / Document
+
+                    <span class="mx-2 text-slate-400">
+                        →
+                    </span>
+
+                    🤖 AI
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+</main>
+
+{% endblock %}
