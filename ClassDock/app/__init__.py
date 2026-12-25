@@ -61,4 +61,7 @@ def create_app():
 
     register_routes(app)
 
+    from .api_routes import api
+    app.register_blueprint(api)
+
     return app
