@@ -285,8 +285,7 @@ Dashboard | ClassDock
 
             {% for semester in semesters %}
 
-            <a
-                href="{{ url_for('semester', semester_id=semester.id) }}"
+            <div
                 class="card-hover group bg-white
                        border border-slate-200 rounded-2xl
                        p-6 shadow-sm
@@ -311,22 +310,35 @@ Dashboard | ClassDock
                     </div>
 
 
-                    <div
-                        class="w-9 h-9 rounded-lg
-                               flex items-center justify-center
-                               text-slate-300
-                               group-hover:bg-indigo-50
-                               group-hover:text-indigo-600">
+                    <form
+                        method="POST"
+                        action="{{ url_for('delete_semester', semester_id=semester.id) }}"
+                        onsubmit="return confirm('Delete {{ semester.name|e }} and all its subjects, PDFs, and AI data? This cannot be undone.');">
 
-                        <i
-                            data-lucide="arrow-up-right"
-                            class="w-4 h-4">
-                        </i>
+                        <button
+                            type="submit"
+                            title="Delete semester"
+                            aria-label="Delete semester"
+                            class="w-9 h-9 rounded-lg
+                                   flex items-center justify-center
+                                   text-slate-400
+                                   hover:bg-red-50 hover:text-red-600
+                                   transition-colors">
 
-                    </div>
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+
+                        </button>
+
+                    </form>
 
                 </div>
 
+
+                <!-- OPEN SEMESTER CONTENT -->
+
+                <a
+                    href="{{ url_for('semester', semester_id=semester.id) }}"
+                    class="block">
 
                 <!-- SEMESTER NAME -->
 
@@ -389,7 +401,9 @@ Dashboard | ClassDock
 
                 </div>
 
-            </a>
+                </a>
+
+            </div>
 
             {% endfor %}
 

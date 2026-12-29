@@ -1,0 +1,30 @@
+
+services:
+  classdock:
+    build: .
+    container_name: classdock_app
+
+    ports:
+      - "5000:5000"
+
+    env_file:
+      - .env
+
+    environment:
+      DATABASE_URL: sqlite:///classdock.db
+      OLLAMA_URL: http://host.docker.internal:11434/api/generate
+      HF_HOME: /models/huggingface
+
+    volumes:
+      - ./instance:/app/instance
+      - ./app/uploads:/app/app/uploads
+      - ./app/vector_store:/app/app/vector_store
+      - huggingface_cache:/models/huggingface
+
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+    restart: unless-stopped
+
+volumes:
+  huggingface_cache:

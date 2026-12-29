@@ -322,14 +322,15 @@
             <div
                 class="px-6 py-4
                        border-t border-slate-100
-                       bg-slate-50/50">
+                       bg-slate-50/50
+                       flex items-center gap-3">
 
 
                 <a
                     href="{{ url_for('document', document_id=document.id) }}"
                     class="inline-flex items-center
                            justify-between
-                           w-full
+                           flex-1 min-w-0
                            gap-3
                            text-sm font-semibold
                            text-indigo-600
@@ -359,6 +360,26 @@
                     </i>
 
                 </a>
+
+                <form
+                    method="POST"
+                    action="{{ url_for('delete_document', document_id=document.id) }}"
+                    onsubmit="return confirm('Delete {{ document.name|e }} and its PDF and AI index? This cannot be undone.');">
+
+                    <button
+                        type="submit"
+                        title="Delete document"
+                        aria-label="Delete {{ document.name }}"
+                        class="w-9 h-9 rounded-lg
+                               inline-flex items-center justify-center
+                               text-slate-400
+                               hover:bg-red-50 hover:text-red-600">
+
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+
+                    </button>
+
+                </form>
 
             </div>
 

@@ -1,5 +1,6 @@
 
 import uuid
+import time
 
 from flask_login import UserMixin
 
@@ -108,6 +109,56 @@ class User(db.Model, UserMixin):
 
 
 # ============================================================
+# API TOKEN
+# ============================================================
+
+class APIToken(db.Model):
+
+    __tablename__ = "api_token"
+
+    id = db.Column(
+        db.Integer,
+        primary_key=True
+    )
+
+    user_id = db.Column(
+        db.Integer,
+        db.ForeignKey("user.id"),
+        nullable=False,
+        index=True
+    )
+
+    token_hash = db.Column(
+        db.String(64),
+        unique=True,
+        nullable=False,
+        index=True
+    )
+
+    name = db.Column(
+        db.String(100),
+        nullable=False,
+        default="Postman"
+    )
+
+    created_at = db.Column(
+        db.Integer,
+        nullable=False,
+        default=lambda: int(time.time())
+    )
+
+    expires_at = db.Column(
+        db.Integer,
+        nullable=False
+    )
+
+    revoked_at = db.Column(
+        db.Integer,
+        nullable=True
+    )
+
+
+# ============================================================
 # SEMESTER
 # ============================================================
 
@@ -206,4 +257,3 @@ class Document(db.Model):
         db.ForeignKey("subject.id"),
         nullable=False
     )
-

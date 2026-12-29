@@ -22,6 +22,7 @@ from .extensions import db
 
 import os
 import re
+import shutil
 import fitz
 import faiss
 import pickle
@@ -39,7 +40,12 @@ from sentence_transformers import SentenceTransformer
 
 embedding_model = SentenceTransformer("all-MiniLM-L6-v2")
 
-OLLAMA_URL = "http://localhost:11434/api/generate"
+
+OLLAMA_URL = os.getenv(
+    "OLLAMA_URL",
+    "http://localhost:11434/api/generate"
+)
+
 OLLAMA_MODEL = "llama3.2:3b"
 
 
@@ -840,6 +846,67 @@ def register_routes(app):
 
 
     # ========================================================
+    # SAFE DOCUMENT STORAGE CLEANUP
+    # ========================================================
+
+    def cleanup_document_storage(document_ids, file_paths):
+        """Remove deleted documents' vector data and unused PDF files."""
+
+        upload_root = os.path.abspath(UPLOAD_FOLDER)
+        vector_root = os.path.abspath(VECTOR_FOLDER)
+
+        # Each document has its own FAISS folder, named by document ID.
+        for document_id in document_ids:
+            vector_path = os.path.abspath(
+                os.path.join(vector_root, str(document_id))
+            )
+
+            try:
+                inside_vector_root = (
+                    os.path.commonpath([vector_root, vector_path]) == vector_root
+                )
+            except ValueError:
+                inside_vector_root = False
+
+            if inside_vector_root and os.path.isdir(vector_path):
+                try:
+                    shutil.rmtree(vector_path)
+                except OSError:
+                    app.logger.exception(
+                        "Could not remove vector folder: %s", vector_path
+                    )
+
+        # Do not delete a PDF if another database record still uses it.
+        for file_path in set(file_paths):
+            if not file_path:
+                continue
+
+            absolute_file_path = os.path.abspath(file_path)
+
+            try:
+                inside_upload_root = (
+                    os.path.commonpath([upload_root, absolute_file_path]) == upload_root
+                )
+            except ValueError:
+                inside_upload_root = False
+
+            if not inside_upload_root:
+                continue
+
+            still_used = Document.query.filter_by(
+                file_path=file_path
+            ).first()
+
+            if still_used is None and os.path.isfile(absolute_file_path):
+                try:
+                    os.remove(absolute_file_path)
+                except OSError:
+                    app.logger.exception(
+                        "Could not remove uploaded PDF: %s", absolute_file_path
+                    )
+
+
+    # ========================================================
     # HOME
     # ========================================================
 
@@ -1013,6 +1080,59 @@ def register_routes(app):
         return render_template(
             "semester/add_semester.html"
         )
+
+
+    # ========================================================
+    # DELETE SEMESTER
+    # ========================================================
+
+    @app.route(
+        "/semester/<int:semester_id>/delete",
+        methods=["POST"]
+    )
+    @login_required
+    def delete_semester(semester_id):
+
+        # A user may delete only a semester that belongs to them.
+        semester = Semester.query.filter_by(
+            id=semester_id,
+            user_id=current_user.id
+        ).first_or_404()
+
+        # Collect file and session identifiers before deleting database rows.
+        documents = (
+            Document.query
+            .join(Subject)
+            .filter(Subject.semester_id == semester.id)
+            .all()
+        )
+
+        document_ids = [document.id for document in documents]
+        file_paths = [document.file_path for document in documents]
+
+        try:
+            # Your SQLAlchemy relationships cascade this deletion through
+            # every subject and document in the selected semester.
+            db.session.delete(semester)
+            db.session.commit()
+
+        except Exception:
+            db.session.rollback()
+            raise
+
+        # Remove this user's temporary AI session data for each deleted module.
+        for document_id in document_ids:
+            session.pop(f"chat_document_{document_id}", None)
+            session.pop(f"viva_document_{document_id}", None)
+            session.pop(f"summary_document_{document_id}", None)
+            session.pop(f"mcq_document_{document_id}", None)
+
+        session.modified = True
+
+        # Remove vector folders and PDFs only when no remaining record uses them.
+        cleanup_document_storage(document_ids, file_paths)
+
+        return redirect(url_for("dashboard"))
 
 
     # ========================================================
@@ -1344,6 +1464,56 @@ def register_routes(app):
         return render_template(
             "document/add_document.html",
             subject=subject
+        )
+
+
+    # ========================================================
+    # DELETE DOCUMENT / MODULE
+    # ========================================================
+
+    @app.route(
+        "/document/<int:document_id>/delete",
+        methods=["POST"]
+    )
+    @login_required
+    def delete_document(document_id):
+
+        # Confirm the selected document belongs to the logged-in user.
+        document = (
+            Document.query
+            .join(Subject)
+            .join(Semester)
+            .filter(
+                Document.id == document_id,
+                Semester.user_id == current_user.id
+            )
+            .first_or_404()
+        )
+
+        saved_document_id = document.id
+        subject_id = document.subject_id
+        file_path = document.file_path
+
+        try:
+            db.session.delete(document)
+            db.session.commit()
+
+        except Exception:
+            db.session.rollback()
+            raise
+
+        # Clear temporary AI output associated with this document.
+        session.pop(f"chat_document_{saved_document_id}", None)
+        session.pop(f"viva_document_{saved_document_id}", None)
+        session.pop(f"summary_document_{saved_document_id}", None)
+        session.pop(f"mcq_document_{saved_document_id}", None)
+        session.modified = True
+
+        # Remove its FAISS data and remove the PDF only if it is no longer used.
+        cleanup_document_storage([saved_document_id], [file_path])
+
+        return redirect(
+            url_for("subject", subject_id=subject_id)
         )
 
 
@@ -2034,8 +2204,24 @@ def register_routes(app):
             .first_or_404()
         )
 
+        # Extract filename from the original Windows path.
+        filename = os.path.basename(
+            document.file_path.replace("\\", "/")
+        )
+
+        # Resolve the file inside Docker's upload directory.
+        pdf_path = os.path.join(
+            UPLOAD_FOLDER,
+            filename
+        )
+
+        # Verify that the PDF exists.
+        if not os.path.isfile(pdf_path):
+            return "PDF file not found.", 404
+
+        # Send the PDF to the browser.
         return send_file(
-            document.file_path,
+            pdf_path,
             mimetype="application/pdf",
             as_attachment=False
         )
